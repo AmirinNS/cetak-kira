@@ -14,6 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Test the deploy script
+        run: bash tests/test_deploy.sh
+
       - name: Install uv
         uses: astral-sh/setup-uv@v10.3.3
         with:
@@ -28,3 +31,19 @@ jobs:
 
       - name: Pytest
         run: uv run pytest -q
+
+  # The server deploys whatever this branch points to (see deploy/deploy.sh).
+  release:
+    needs: lint-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      # Not forced, so re-running an old build cannot move the server backwards.
+      - name: Mark this version as ready to deploy
+        run: git push origin HEAD:refs/heads/production
